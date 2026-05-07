@@ -1,0 +1,1257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Magic Kingdom Route Optimizer ✨</title>
+<link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --gold: #FFD700;
+    --gold-dark: #E6A800;
+    --royal: #1a1464;
+    --royal-light: #2a2080;
+    --pink: #FF6EB4;
+    --pink-light: #FFB3D9;
+    --sky: #87CEEB;
+    --mint: #98FFD2;
+    --purple: #9B59B6;
+    --adventure: #2e8b57;
+    --frontier: #a0522d;
+    --liberty: #6b8e6b;
+    --fantasy: #d63fa0;
+    --tomorrow: #1e7fbd;
+    --mainst: #e8b84b;
+    --bg: #0d0a2e;
+    --card-bg: rgba(255,255,255,0.07);
+    --card-border: rgba(255,215,0,0.25);
+    --text: #f0eaff;
+    --muted: rgba(255,255,255,0.55);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    background-image:
+      radial-gradient(ellipse at 20% 10%, rgba(255,110,180,0.15) 0%, transparent 50%),
+      radial-gradient(ellipse at 80% 90%, rgba(30,127,189,0.2) 0%, transparent 50%),
+      radial-gradient(ellipse at 50% 50%, rgba(26,20,100,0.8) 0%, transparent 70%);
+  }
+
+  .stars {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    pointer-events: none; z-index: 0; overflow: hidden;
+  }
+  .star {
+    position: absolute; border-radius: 50%; background: white;
+    animation: twinkle var(--dur, 3s) ease-in-out infinite;
+    animation-delay: var(--delay, 0s);
+  }
+  @keyframes twinkle {
+    0%, 100% { opacity: 0.1; transform: scale(1); }
+    50% { opacity: 0.8; transform: scale(1.3); }
+  }
+
+  .container { position: relative; z-index: 1; max-width: 1100px; margin: 0 auto; padding: 2rem 1.5rem; }
+
+  .hero {
+    text-align: center;
+    padding: 3rem 0 2rem;
+    position: relative;
+  }
+  .castle-icon { font-size: 4rem; margin-bottom: 0.5rem; display: block; }
+  .hero h1 {
+    font-family: 'Pacifico', cursive;
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    background: linear-gradient(135deg, #FFD700, #FF6EB4, #87CEEB, #FFD700);
+    background-size: 200% 200%;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    animation: shimmer 4s ease-in-out infinite;
+    line-height: 1.2;
+  }
+  @keyframes shimmer {
+    0%, 100% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+  }
+  .hero p {
+    color: var(--muted);
+    font-size: 1.05rem;
+    margin-top: 0.75rem;
+    font-weight: 600;
+  }
+
+  /* Stepper */
+  .stepper {
+    display: flex;
+    justify-content: center;
+    gap: 0;
+    margin: 2rem 0;
+    position: relative;
+  }
+  .stepper::before {
+    content: '';
+    position: absolute;
+    top: 20px; left: calc(50% - 140px); width: 280px; height: 2px;
+    background: linear-gradient(90deg, var(--pink), var(--gold), var(--sky));
+    z-index: 0;
+  }
+  .step-btn {
+    display: flex; flex-direction: column; align-items: center;
+    gap: 6px; cursor: pointer; z-index: 1;
+    background: none; border: none; color: var(--muted);
+    font-family: 'Nunito', sans-serif;
+    font-size: 0.8rem; font-weight: 700;
+    width: 120px; transition: color 0.3s;
+  }
+  .step-dot {
+    width: 42px; height: 42px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.1rem;
+    border: 2px solid rgba(255,255,255,0.2);
+    background: var(--bg);
+    transition: all 0.3s;
+  }
+  .step-btn.active .step-dot {
+    background: linear-gradient(135deg, var(--pink), var(--purple));
+    border-color: var(--pink);
+    box-shadow: 0 0 20px rgba(255,110,180,0.5);
+  }
+  .step-btn.done .step-dot {
+    background: linear-gradient(135deg, var(--gold-dark), var(--gold));
+    border-color: var(--gold);
+  }
+  .step-btn.active { color: var(--text); }
+  .step-btn.done { color: var(--gold); }
+
+  /* Panels */
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* Card */
+  .card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 20px;
+    padding: 1.75rem;
+    backdrop-filter: blur(12px);
+    margin-bottom: 1.5rem;
+  }
+  .card-title {
+    font-family: 'Pacifico', cursive;
+    font-size: 1.25rem;
+    color: var(--gold);
+    margin-bottom: 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  /* Land tabs */
+  .land-tabs {
+    display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 1.25rem;
+  }
+  .land-tab {
+    padding: 6px 14px; border-radius: 20px; cursor: pointer;
+    font-size: 0.82rem; font-weight: 700;
+    border: 1.5px solid; transition: all 0.2s;
+    opacity: 0.6;
+  }
+  .land-tab.active { opacity: 1; }
+
+  .land-tab[data-land="Main Street, U.S.A."] { color: #e8b84b; border-color: #e8b84b; }
+  .land-tab[data-land="Main Street, U.S.A."].active { background: rgba(232,184,75,0.2); }
+  .land-tab[data-land="Adventureland"] { color: #5dc87a; border-color: #5dc87a; }
+  .land-tab[data-land="Adventureland"].active { background: rgba(93,200,122,0.2); }
+  .land-tab[data-land="Frontierland"] { color: #d4895a; border-color: #d4895a; }
+  .land-tab[data-land="Frontierland"].active { background: rgba(212,137,90,0.2); }
+  .land-tab[data-land="Liberty Square"] { color: #8fb88f; border-color: #8fb88f; }
+  .land-tab[data-land="Liberty Square"].active { background: rgba(143,184,143,0.2); }
+  .land-tab[data-land="Fantasyland"] { color: #ff7ec7; border-color: #ff7ec7; }
+  .land-tab[data-land="Fantasyland"].active { background: rgba(255,126,199,0.2); }
+  .land-tab[data-land="Tomorrowland"] { color: #5ab4e8; border-color: #5ab4e8; }
+  .land-tab[data-land="Tomorrowland"].active { background: rgba(90,180,232,0.2); }
+
+  /* Attraction rows */
+  .attraction-list { display: flex; flex-direction: column; gap: 10px; }
+  .attr-row {
+    display: grid;
+    grid-template-columns: 1fr 180px 40px;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    background: rgba(255,255,255,0.04);
+    border-radius: 12px;
+    border: 1px solid rgba(255,255,255,0.06);
+    transition: background 0.2s;
+  }
+  .attr-row:hover { background: rgba(255,255,255,0.08); }
+  .attr-name { font-size: 0.9rem; font-weight: 600; line-height: 1.3; }
+  .attr-meta { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+  .attr-slider-wrap {
+    display: flex; align-items: center; gap: 8px;
+  }
+  .attr-slider {
+    flex: 1;
+    -webkit-appearance: none;
+    height: 4px;
+    border-radius: 4px;
+    outline: none;
+    cursor: pointer;
+  }
+  .attr-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    background: var(--gold);
+    cursor: pointer;
+    box-shadow: 0 0 6px rgba(255,215,0,0.6);
+  }
+  .score-badge {
+    width: 38px; height: 38px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.8rem; font-weight: 800;
+    background: rgba(255,215,0,0.15);
+    border: 1.5px solid rgba(255,215,0,0.4);
+    color: var(--gold);
+    transition: all 0.2s;
+  }
+
+  /* Settings */
+  .settings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  @media (max-width: 600px) { .settings-grid { grid-template-columns: 1fr; } }
+
+  .setting-group { display: flex; flex-direction: column; gap: 8px; }
+  .setting-label {
+    font-size: 0.85rem; font-weight: 700; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 0.5px;
+  }
+  .setting-value {
+    font-size: 1.8rem; font-weight: 800;
+    color: var(--gold);
+  }
+  .setting-unit { font-size: 1rem; color: var(--muted); font-weight: 600; }
+
+  input[type="range"].setting-slider {
+    width: 100%; -webkit-appearance: none;
+    height: 6px; border-radius: 6px; outline: none; cursor: pointer;
+    background: linear-gradient(90deg, var(--pink), var(--gold));
+  }
+  input[type="range"].setting-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 22px; height: 22px; border-radius: 50%;
+    background: white; cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.5);
+  }
+
+  /* Time inputs */
+  .time-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  select.time-select {
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,215,0,0.3);
+    border-radius: 10px;
+    color: var(--text);
+    font-family: 'Nunito', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    padding: 10px 14px;
+    width: 100%;
+    cursor: pointer;
+    outline: none;
+  }
+  select.time-select option { background: #1a1464; }
+
+  /* LL section */
+  .ll-options { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; }
+  @media (max-width: 700px) { .ll-options { grid-template-columns: 1fr; } }
+
+  .ll-card {
+    background: rgba(255,255,255,0.05);
+    border: 1.5px solid rgba(255,255,255,0.1);
+    border-radius: 14px;
+    padding: 1rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+  }
+  .ll-card:hover { border-color: var(--gold); background: rgba(255,215,0,0.08); }
+  .ll-card.selected { border-color: var(--gold); background: rgba(255,215,0,0.12); }
+  .ll-card.selected::after {
+    content: '✓';
+    position: absolute; top: 8px; right: 10px;
+    color: var(--gold); font-size: 1rem; font-weight: 800;
+  }
+  .ll-name { font-weight: 700; font-size: 0.92rem; margin-bottom: 4px; }
+  .ll-price { color: var(--gold); font-size: 1.1rem; font-weight: 800; }
+  .ll-desc { color: var(--muted); font-size: 0.78rem; margin-top: 4px; line-height: 1.4; }
+  .ll-badge {
+    display: inline-block;
+    background: rgba(255,215,0,0.15);
+    color: var(--gold);
+    border-radius: 6px;
+    padding: 1px 7px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    margin-bottom: 6px;
+  }
+
+  .mp-pick-section { margin-top: 1rem; }
+  .mp-picks-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .mp-pick-btn {
+    padding: 5px 12px;
+    border-radius: 20px;
+    border: 1px solid rgba(255,255,255,0.2);
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 0.8rem;
+    font-family: 'Nunito', sans-serif;
+    font-weight: 600;
+    transition: all 0.2s;
+  }
+  .mp-pick-btn.selected {
+    background: rgba(255,110,180,0.2);
+    border-color: var(--pink);
+    color: var(--pink-light);
+  }
+  .mp-count { font-size: 0.82rem; color: var(--muted); margin-top: 6px; }
+  .mp-count span { color: var(--pink); font-weight: 700; }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    gap: 8px;
+    padding: 14px 32px;
+    border-radius: 50px;
+    font-family: 'Nunito', sans-serif;
+    font-size: 1rem; font-weight: 800;
+    cursor: pointer;
+    border: none;
+    transition: all 0.25s;
+    letter-spacing: 0.3px;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, #FF6EB4, #9B59B6, #1e7fbd);
+    color: white;
+    box-shadow: 0 4px 20px rgba(255,110,180,0.4);
+  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(255,110,180,0.5); }
+  .btn-primary:active { transform: translateY(0); }
+  .btn-gold {
+    background: linear-gradient(135deg, var(--gold-dark), var(--gold));
+    color: var(--royal);
+    box-shadow: 0 4px 20px rgba(255,215,0,0.4);
+  }
+  .btn-gold:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(255,215,0,0.5); }
+  .btn-outline {
+    background: transparent;
+    border: 2px solid rgba(255,255,255,0.3);
+    color: var(--text);
+  }
+  .btn-outline:hover { border-color: var(--gold); color: var(--gold); }
+
+  .nav-btns { display: flex; justify-content: space-between; align-items: center; margin-top: 1.5rem; }
+
+  /* Results */
+  .result-header {
+    text-align: center;
+    margin-bottom: 2rem;
+  }
+  .result-title {
+    font-family: 'Pacifico', cursive;
+    font-size: 2rem;
+    background: linear-gradient(135deg, var(--gold), var(--pink));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .result-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+  .stat-card {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,215,0,0.2);
+    border-radius: 16px;
+    padding: 1rem;
+    text-align: center;
+  }
+  .stat-num { font-size: 2rem; font-weight: 800; color: var(--gold); }
+  .stat-label { font-size: 0.8rem; color: var(--muted); font-weight: 700; text-transform: uppercase; margin-top: 4px; }
+
+  .route-list { display: flex; flex-direction: column; gap: 0; }
+  .route-item {
+    display: grid;
+    grid-template-columns: 48px 1fr auto;
+    gap: 14px;
+    align-items: start;
+    padding: 14px 16px;
+    position: relative;
+  }
+  .route-item:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    left: 39px; top: 60px;
+    width: 2px; height: calc(100% - 46px);
+    background: linear-gradient(180deg, rgba(255,215,0,0.4), rgba(255,110,180,0.4));
+  }
+  .step-circle {
+    width: 48px; height: 48px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 1rem;
+    position: relative; z-index: 1;
+    flex-shrink: 0;
+    border: 2px solid;
+  }
+  .route-info {}
+  .route-name { font-weight: 700; font-size: 0.95rem; line-height: 1.3; }
+  .route-details {
+    display: flex; flex-wrap: wrap; gap: 8px;
+    margin-top: 6px;
+  }
+  .detail-tag {
+    padding: 2px 10px; border-radius: 10px;
+    font-size: 0.75rem; font-weight: 700;
+    background: rgba(255,255,255,0.07);
+  }
+  .tag-wait { background: rgba(255,110,180,0.15); color: var(--pink-light); }
+  .tag-ride { background: rgba(135,206,235,0.15); color: var(--sky); }
+  .tag-ll { background: rgba(255,215,0,0.2); color: var(--gold); }
+  .tag-walk { background: rgba(152,255,210,0.1); color: var(--mint); }
+  .tag-land { }
+  .route-time {
+    text-align: right;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--muted);
+    flex-shrink: 0;
+  }
+  .arrive-time { font-size: 1.05rem; color: var(--text); font-weight: 800; }
+
+  .ll-summary {
+    background: rgba(255,215,0,0.08);
+    border: 1px solid rgba(255,215,0,0.3);
+    border-radius: 14px;
+    padding: 1rem 1.25rem;
+    margin-top: 1.5rem;
+  }
+  .ll-summary-title { font-weight: 800; color: var(--gold); margin-bottom: 8px; font-size: 0.9rem; }
+  .ll-summary-items { display: flex; flex-wrap: wrap; gap: 8px; }
+  .ll-tag {
+    background: rgba(255,215,0,0.15);
+    color: var(--gold);
+    padding: 4px 12px; border-radius: 20px;
+    font-size: 0.82rem; font-weight: 700;
+  }
+
+  .loading-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(13,10,46,0.85);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+  .loading-overlay.show { display: flex; }
+  .magic-spinner {
+    width: 80px; height: 80px;
+    position: relative;
+  }
+  .magic-spinner::before, .magic-spinner::after {
+    content: '✨';
+    position: absolute;
+    font-size: 2rem;
+    animation: orbit 2s linear infinite;
+  }
+  .magic-spinner::after { animation-delay: -1s; }
+  @keyframes orbit {
+    0% { transform: rotate(0deg) translateX(30px) rotate(0deg); top: 24px; left: 24px; }
+    100% { transform: rotate(360deg) translateX(30px) rotate(-360deg); top: 24px; left: 24px; }
+  }
+  .loading-text {
+    font-family: 'Pacifico', cursive;
+    font-size: 1.5rem;
+    background: linear-gradient(135deg, var(--gold), var(--pink));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    animation: pulse 1.5s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.5; } }
+
+  .error-msg {
+    background: rgba(255,80,80,0.15);
+    border: 1px solid rgba(255,80,80,0.4);
+    border-radius: 12px;
+    padding: 1rem;
+    color: #ff9999;
+    font-weight: 600;
+    display: none;
+    margin-bottom: 1rem;
+  }
+  .error-msg.show { display: block; }
+
+  @media (max-width: 600px) {
+    .result-stats { grid-template-columns: 1fr 1fr; }
+    .stepper::before { display: none; }
+    .stepper { gap: 0; }
+    .step-btn { width: 90px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="stars" id="stars"></div>
+
+<div class="loading-overlay" id="loading">
+  <div class="magic-spinner"></div>
+  <div class="loading-text">Sprinkling fairy dust...</div>
+  <div style="color: rgba(255,255,255,0.5); font-size:0.9rem;">Optimizing your magical route</div>
+</div>
+
+<div class="container">
+  <div class="hero">
+    <span class="castle-icon">🏰</span>
+    <h1>Magic Kingdom Planner</h1>
+    <p>Personalized route optimization for your perfect Disney day ✨</p>
+  </div>
+
+  <div class="stepper">
+    <button class="step-btn active" data-panel="1" onclick="goToPanel(1)">
+      <div class="step-dot">🎡</div>
+      <span>Attractions</span>
+    </button>
+    <button class="step-btn" data-panel="2" onclick="goToPanel(2)">
+      <div class="step-dot">⏰</div>
+      <span>Schedule</span>
+    </button>
+    <button class="step-btn" data-panel="3" onclick="goToPanel(3)">
+      <div class="step-dot">⚡</div>
+      <span>Lightning Lane</span>
+    </button>
+  </div>
+
+  <!-- Panel 1: Attraction Preferences -->
+  <div class="panel active" id="panel-1">
+    <div class="card">
+      <div class="card-title">🎢 Rate Each Attraction</div>
+      <p style="color:var(--muted);font-size:0.88rem;margin-bottom:1rem;">Slide to 0 for "don't care", 1.0 for "must-do". Higher scores = higher priority in your route.</p>
+      <div class="land-tabs" id="landTabs"></div>
+      <div class="attraction-list" id="attractionList"></div>
+    </div>
+    <div class="nav-btns">
+      <div></div>
+      <button class="btn btn-primary" onclick="goToPanel(2)">
+        Next: Schedule ➔
+      </button>
+    </div>
+  </div>
+
+  <!-- Panel 2: Schedule -->
+  <div class="panel" id="panel-2">
+    <div class="card">
+      <div class="card-title">☀️ Your Park Day</div>
+      <p style="color:var(--muted);font-size:0.88rem;margin-bottom:1.5rem;">Park opens at 9:00 AM. Set your arrival and departure times.</p>
+      <div class="time-grid">
+        <div class="setting-group">
+          <div class="setting-label">Arrive (park open = 9 AM)</div>
+          <select class="time-select" id="startTime">
+            <option value="0">9:00 AM (Park Open)</option>
+            <option value="30">9:30 AM</option>
+            <option value="60">10:00 AM</option>
+            <option value="90">10:30 AM</option>
+            <option value="120">11:00 AM</option>
+            <option value="180">12:00 PM</option>
+            <option value="240">1:00 PM</option>
+          </select>
+        </div>
+        <div class="setting-group">
+          <div class="setting-label">Leave (hours in park)</div>
+          <select class="time-select" id="endTime">
+            <option value="300">5 hours</option>
+            <option value="360">6 hours</option>
+            <option value="420">7 hours</option>
+            <option value="480">8 hours (recommended)</option>
+            <option value="540" selected>9 hours</option>
+            <option value="600">10 hours</option>
+            <option value="720">12 hours</option>
+            <option value="840">Full day (14h)</option>
+          </select>
+        </div>
+      </div>
+      <div style="margin-top:1.25rem;padding:1rem;background:rgba(255,215,0,0.06);border-radius:12px;border:1px solid rgba(255,215,0,0.15)">
+        <div id="timeSummary" style="font-size:0.9rem;color:var(--muted);font-weight:600;"></div>
+      </div>
+    </div>
+    <div class="nav-btns">
+      <button class="btn btn-outline" onclick="goToPanel(1)">← Back</button>
+      <button class="btn btn-primary" onclick="goToPanel(3)">Next: Lightning Lane ➔</button>
+    </div>
+  </div>
+
+  <!-- Panel 3: Lightning Lane -->
+  <div class="panel" id="panel-3">
+    <div class="card">
+      <div class="card-title">⚡ Lightning Lane Passes</div>
+      <p style="color:var(--muted);font-size:0.88rem;margin-bottom:1.25rem;">Skip the queue with Lightning Lane. Set your budget and the optimizer will pick the best combo.</p>
+
+      <div class="setting-group" style="margin-bottom:1.5rem;">
+        <div class="setting-label">Total Budget</div>
+        <div style="display:flex;align-items:center;gap:12px;margin-top:6px;">
+          <input type="range" class="setting-slider" id="llBudget" min="0" max="65" value="40" step="1" oninput="updateLLBudget()">
+          <div id="llBudgetVal" style="font-size:1.8rem;font-weight:800;color:var(--gold);min-width:70px;">$40</div>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:0.75rem;color:var(--muted);margin-top:4px;">
+          <span>$0 (no LL)</span><span>$32 (Multi)</span><span>$45 (Multi+1)</span><span>$65 (Max)</span>
+        </div>
+      </div>
+
+      <div class="ll-options">
+        <div class="ll-card selected" id="llAuto" onclick="selectLL('auto')">
+          <div class="ll-badge">SMART</div>
+          <div class="ll-name">Auto-Optimize</div>
+          <div class="ll-price">≤ Budget</div>
+          <div class="ll-desc">Let the algorithm pick the best combo for your preferences</div>
+        </div>
+        <div class="ll-card" id="llNone" onclick="selectLL('none')">
+          <div class="ll-badge">FREE</div>
+          <div class="ll-name">No Lightning Lane</div>
+          <div class="ll-price">$0</div>
+          <div class="ll-desc">Skip the passes and brave all queues the traditional way</div>
+        </div>
+        <div class="ll-card" id="llManual" onclick="selectLL('manual')">
+          <div class="ll-badge">CUSTOM</div>
+          <div class="ll-name">Choose My Own</div>
+          <div class="ll-price">I'll pick</div>
+          <div class="ll-desc">Hand-select your TRON, Seven Dwarfs, and Multi-Pass picks</div>
+        </div>
+      </div>
+
+      <div id="manualSection" style="display:none;margin-top:1.25rem;">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem;">
+          <div class="ll-card" id="llTron" onclick="toggleIndividual('tron')">
+            <div class="ll-name">⚡ TRON Lightcycle / Run</div>
+            <div class="ll-price">$20</div>
+            <div class="ll-desc">Individual LL — top thrill ride</div>
+          </div>
+          <div class="ll-card" id="llDwarfs" onclick="toggleIndividual('dwarfs')">
+            <div class="ll-name">⛏️ Seven Dwarfs Mine Train</div>
+            <div class="ll-price">$13</div>
+            <div class="ll-desc">Individual LL — wildly popular</div>
+          </div>
+        </div>
+
+        <div class="mp-pick-section">
+          <div style="font-weight:700;font-size:0.9rem;color:var(--gold);">⚡ Multi-Pass ($32) — Pick up to 3:</div>
+          <div class="mp-picks-grid" id="mpPicksGrid"></div>
+          <div class="mp-count">Selected: <span id="mpCountDisplay">0</span>/3</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="error-msg" id="errorMsg"></div>
+
+    <div class="nav-btns">
+      <button class="btn btn-outline" onclick="goToPanel(2)">← Back</button>
+      <button class="btn btn-gold" onclick="runOptimizer()" id="runBtn">
+        ✨ Plan My Route!
+      </button>
+    </div>
+  </div>
+
+  <!-- Panel 4: Results -->
+  <div class="panel" id="panel-4">
+    <div class="result-header">
+      <div class="result-title" id="resultTitle">Your Magical Route</div>
+      <div style="color:var(--muted);font-size:0.9rem;margin-top:0.5rem;" id="resultSubtitle"></div>
+    </div>
+
+    <div class="result-stats" id="resultStats"></div>
+    <div id="llSummarySection"></div>
+
+    <div class="card">
+      <div class="card-title">🗺️ Your Optimized Itinerary</div>
+      <div class="route-list" id="routeList"></div>
+    </div>
+
+    <div style="text-align:center;margin-top:1.5rem;">
+      <button class="btn btn-outline" onclick="goToPanel(1)" style="margin-right:1rem;">← Adjust Preferences</button>
+      <button class="btn btn-gold" onclick="runOptimizer()">✨ Re-optimize</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ============================================================
+// DATA
+// ============================================================
+const ATTRACTIONS = [
+  {id:2,  name:"WDW Railroad (Main St)",             land:"Main Street, U.S.A.", x:50, y:12, ride_duration:20},
+  {id:3,  name:"Town Square Theater",                land:"Main Street, U.S.A.", x:55, y:16, ride_duration:15},
+  {id:13, name:"Swiss Family Treehouse",             land:"Adventureland",       x:26, y:36, ride_duration:15},
+  {id:14, name:"Magic Carpets of Aladdin",           land:"Adventureland",       x:21, y:34, ride_duration:5},
+  {id:15, name:"Jungle Cruise",                      land:"Adventureland",       x:14, y:43, ride_duration:10},
+  {id:16, name:"Enchanted Tiki Room",                land:"Adventureland",       x:17, y:38, ride_duration:15},
+  {id:17, name:"Pirates of the Caribbean",           land:"Adventureland",       x:20, y:47, ride_duration:15},
+  {id:25, name:"Tiana's Bayou Adventure",            land:"Frontierland",        x:18, y:62, ride_duration:10},
+  {id:26, name:"Big Thunder Mountain Railroad",      land:"Frontierland",        x:23, y:67, ride_duration:4},
+  {id:27, name:"Country Bear Musical Jamboree",      land:"Frontierland",        x:25, y:51, ride_duration:16},
+  {id:33, name:"The Hall of Presidents",             land:"Liberty Square",      x:38, y:59, ride_duration:25},
+  {id:34, name:"Haunted Mansion",                    land:"Liberty Square",      x:30, y:68, ride_duration:10},
+  {id:42, name:"it's a small world",                 land:"Fantasyland",         x:40, y:71, ride_duration:11},
+  {id:43, name:"Peter Pan's Flight",                 land:"Fantasyland",         x:46, y:65, ride_duration:3},
+  {id:44, name:"Prince Charming Regal Carrousel",    land:"Fantasyland",         x:55, y:61, ride_duration:2},
+  {id:45, name:"Mickey's PhilharMagic",              land:"Fantasyland",         x:45, y:61, ride_duration:12},
+  {id:46, name:"Princess Fairytale Hall",            land:"Fantasyland",         x:50, y:55, ride_duration:15},
+  {id:47, name:"Many Adventures of Winnie the Pooh",land:"Fantasyland",         x:57, y:65, ride_duration:4},
+  {id:48, name:"Seven Dwarfs Mine Train",            land:"Fantasyland",         x:55, y:72, ride_duration:4},
+  {id:49, name:"Enchanted Tales with Belle",         land:"Fantasyland",         x:53, y:79, ride_duration:20},
+  {id:50, name:"Under the Sea~Little Mermaid",       land:"Fantasyland",         x:45, y:76, ride_duration:6},
+  {id:51, name:"Meet Ariel at Her Grotto",           land:"Fantasyland",         x:43, y:80, ride_duration:10},
+  {id:53, name:"WDW Railroad (Fantasyland)",         land:"Fantasyland",         x:50, y:84, ride_duration:20},
+  {id:54, name:"The Barnstormer",                    land:"Fantasyland",         x:63, y:80, ride_duration:1.2},
+  {id:55, name:"Dumbo the Flying Elephant",          land:"Fantasyland",         x:60, y:75, ride_duration:2},
+  {id:56, name:"Mad Tea Party",                      land:"Fantasyland",         x:61, y:70, ride_duration:2},
+  {id:68, name:"TRON Lightcycle / Run",              land:"Tomorrowland",        x:76, y:44, ride_duration:2},
+  {id:69, name:"Tomorrowland Speedway",              land:"Tomorrowland",        x:67, y:57, ride_duration:5},
+  {id:70, name:"Space Mountain",                     land:"Tomorrowland",        x:73, y:50, ride_duration:3},
+  {id:71, name:"Astro Orbiter",                      land:"Tomorrowland",        x:68, y:43, ride_duration:2},
+  {id:72, name:"TTA PeopleMover",                    land:"Tomorrowland",        x:74, y:41, ride_duration:10},
+  {id:73, name:"Carousel of Progress",               land:"Tomorrowland",        x:79, y:50, ride_duration:22},
+  {id:74, name:"Buzz Lightyear's Space Ranger Spin", land:"Tomorrowland",        x:75, y:54, ride_duration:5},
+  {id:75, name:"Monsters, Inc. Laugh Floor",         land:"Tomorrowland",        x:69, y:62, ride_duration:15},
+];
+
+const ATTR_BY_ID = {};
+ATTRACTIONS.forEach(a => ATTR_BY_ID[a.id] = a);
+
+// Wait configs: [peak_mean, shape, noise_frac]
+const WAIT_CONFIG = {
+  2:  [30,  'flat',     0.1],
+  3:  [40,  'flat',     0.15],
+  13: [10,  'flat',     0.1],
+  14: [25,  'standard', 0.15],
+  15: [60,  'standard', 0.15],
+  16: [5,   'flat',     0.1],
+  17: [45,  'standard', 0.1],
+  25: [70,  'flat',     0.15],
+  26: [70,  'standard', 0.15],
+  27: [15,  'flat',     0.05],
+  33: [20,  'flat',     0.05],
+  34: [40,  'standard', 0.15],
+  42: [45,  'standard', 0.1],
+  43: [60,  'standard', 0.15],
+  44: [15,  'flat',     0.05],
+  45: [15,  'standard', 0.1],
+  46: [40,  'standard', 0.15],
+  47: [60,  'standard', 0.1],
+  48: [70,  'flat',     0.07],
+  49: [30,  'standard', 0.1],
+  50: [25,  'standard', 0.1],
+  51: [20,  'standard', 0.1],
+  53: [20,  'flat',     0.15],
+  54: [35,  'standard', 0.1],
+  55: [20,  'standard', 0.1],
+  56: [20,  'standard', 0.05],
+  68: [100, 'flat',     0.1],
+  69: [35,  'standard', 0.15],
+  70: [60,  'standard', 0.15],
+  71: [30,  'standard', 0.15],
+  72: [15,  'flat',     0.1],
+  73: [5,   'flat',     0.1],
+  74: [90,  'standard', 0.15],
+  75: [25,  'standard', 0.1],
+};
+
+const LL_SKIP_WAIT = 10;
+const LL_INDIVIDUAL = {48: {name:"Seven Dwarfs Mine Train", cost:13}, 68: {name:"TRON Lightcycle / Run", cost:20}};
+const LL_MULTIPASS_COST = 32;
+const LL_MULTIPASS_PICK = 3;
+const LL_MULTIPASS_ELIGIBLE = [54,26,74,55,34,42,15,56,14,47,45,75,43,17,70,25,69,50];
+
+const WALK_SCALE = 0.5;
+
+const LAND_COLORS = {
+  "Main Street, U.S.A.": {hex:"#e8b84b", dark:"#a07a20"},
+  "Adventureland":       {hex:"#5dc87a", dark:"#2e8b57"},
+  "Frontierland":        {hex:"#d4895a", dark:"#a0522d"},
+  "Liberty Square":      {hex:"#8fb88f", dark:"#4a6b4a"},
+  "Fantasyland":         {hex:"#ff7ec7", dark:"#a0206a"},
+  "Tomorrowland":        {hex:"#5ab4e8", dark:"#1e7fbd"},
+};
+
+const LAND_EMOJIS = {
+  "Main Street, U.S.A.": "🎭",
+  "Adventureland":       "🌴",
+  "Frontierland":        "🤠",
+  "Liberty Square":      "🗽",
+  "Fantasyland":         "🏰",
+  "Tomorrowland":        "🚀",
+};
+
+// ============================================================
+// STATE
+// ============================================================
+const state = {
+  prefs: {},
+  llMode: 'auto',
+  llBuyTron: false,
+  llBuyDwarfs: false,
+  mpPicks: new Set(),
+  currentPanel: 1,
+};
+
+// Default prefs
+const DEFAULT_PREFS = {
+  2:0.3,48:0.95,68:0.90,43:0.85,70:0.80,17:0.75,26:0.70,34:0.65,25:0.85,47:0.55,
+  15:0.60,42:0.50,45:0.45,50:0.60,56:0.40,55:0.50,54:0.35,74:0.55,75:0.45,69:0.30,
+  71:0.35,72:0.40,73:0.25,46:0.45,44:0.20,49:0.50,51:0.40,53:0.20,3:0.20,13:0.25,
+  14:0.45,16:0.30,27:0.25,33:0.20
+};
+ATTRACTIONS.forEach(a => { state.prefs[a.id] = DEFAULT_PREFS[a.id] || 0.5; });
+
+// ============================================================
+// INIT
+// ============================================================
+function init() {
+  createStars();
+  buildLandTabs();
+  buildAttractionList("Fantasyland");
+  buildMPPicksGrid();
+  updateTimeSummary();
+  document.getElementById('startTime').addEventListener('change', updateTimeSummary);
+  document.getElementById('endTime').addEventListener('change', updateTimeSummary);
+}
+
+function createStars() {
+  const container = document.getElementById('stars');
+  for (let i = 0; i < 120; i++) {
+    const s = document.createElement('div');
+    s.className = 'star';
+    const size = Math.random() * 3 + 1;
+    s.style.cssText = `
+      width:${size}px;height:${size}px;
+      left:${Math.random()*100}%;top:${Math.random()*100}%;
+      --dur:${2+Math.random()*4}s;--delay:${Math.random()*4}s;
+    `;
+    container.appendChild(s);
+  }
+}
+
+function buildLandTabs() {
+  const lands = [...new Set(ATTRACTIONS.map(a => a.land))];
+  const tabs = document.getElementById('landTabs');
+  tabs.innerHTML = lands.map(l =>
+    `<button class="land-tab${l==='Fantasyland'?' active':''}" data-land="${l}" onclick="switchLand('${l}')">${LAND_EMOJIS[l]} ${l}</button>`
+  ).join('');
+}
+
+function switchLand(land) {
+  document.querySelectorAll('.land-tab').forEach(t => t.classList.toggle('active', t.dataset.land === land));
+  buildAttractionList(land);
+}
+
+function buildAttractionList(land) {
+  const list = document.getElementById('attractionList');
+  const attrs = ATTRACTIONS.filter(a => a.land === land);
+  const lc = LAND_COLORS[land];
+  list.innerHTML = attrs.map(a => {
+    const val = state.prefs[a.id];
+    const wait = WAIT_CONFIG[a.id][0];
+    return `
+    <div class="attr-row">
+      <div>
+        <div class="attr-name">${a.name}</div>
+        <div class="attr-meta">⏱ ${a.ride_duration}min ride · avg wait ~${wait}min</div>
+      </div>
+      <div class="attr-slider-wrap">
+        <input type="range" class="attr-slider" min="0" max="1" step="0.05" value="${val}"
+          style="background:linear-gradient(90deg,${lc.hex} ${val*100}%, rgba(255,255,255,0.1) ${val*100}%)"
+          oninput="updatePref(${a.id},this.value,this)"
+          id="slider-${a.id}">
+      </div>
+      <div class="score-badge" id="badge-${a.id}">${Math.round(val*10)}</div>
+    </div>`;
+  }).join('');
+}
+
+function updatePref(id, val, slider) {
+  state.prefs[id] = parseFloat(val);
+  const v = parseFloat(val);
+  slider.style.background = `linear-gradient(90deg,${LAND_COLORS[ATTR_BY_ID[id].land].hex} ${v*100}%, rgba(255,255,255,0.1) ${v*100}%)`;
+  const badge = document.getElementById(`badge-${id}`);
+  badge.textContent = Math.round(v * 10);
+  badge.style.opacity = 0.3 + v * 0.7;
+}
+
+function buildMPPicksGrid() {
+  const grid = document.getElementById('mpPicksGrid');
+  grid.innerHTML = LL_MULTIPASS_ELIGIBLE.map(id =>
+    `<button class="mp-pick-btn" id="mp-${id}" onclick="toggleMPPick(${id})">${ATTR_BY_ID[id].name.split(' ').slice(0,3).join(' ')}</button>`
+  ).join('');
+}
+
+function toggleMPPick(id) {
+  if (state.mpPicks.has(id)) {
+    state.mpPicks.delete(id);
+  } else {
+    if (state.mpPicks.size >= 3) return;
+    state.mpPicks.add(id);
+  }
+  document.querySelectorAll('.mp-pick-btn').forEach(b => {
+    const bid = parseInt(b.id.split('-')[1]);
+    b.classList.toggle('selected', state.mpPicks.has(bid));
+  });
+  document.getElementById('mpCountDisplay').textContent = state.mpPicks.size;
+}
+
+function toggleIndividual(which) {
+  if (which === 'tron') {
+    state.llBuyTron = !state.llBuyTron;
+    document.getElementById('llTron').classList.toggle('selected', state.llBuyTron);
+  } else {
+    state.llBuyDwarfs = !state.llBuyDwarfs;
+    document.getElementById('llDwarfs').classList.toggle('selected', state.llBuyDwarfs);
+  }
+}
+
+function selectLL(mode) {
+  state.llMode = mode;
+  ['auto','none','manual'].forEach(m => document.getElementById(`ll${m.charAt(0).toUpperCase()+m.slice(1)}`).classList.toggle('selected', m===mode));
+  document.getElementById('manualSection').style.display = mode === 'manual' ? 'block' : 'none';
+}
+
+function updateLLBudget() {
+  const v = document.getElementById('llBudget').value;
+  document.getElementById('llBudgetVal').textContent = `$${v}`;
+}
+
+function updateTimeSummary() {
+  const start = parseInt(document.getElementById('startTime').value);
+  const dur = parseInt(document.getElementById('endTime').value);
+  const arrHour = 9 + Math.floor(start/60);
+  const arrMin = start % 60;
+  const endMins = start + dur;
+  const endHour = 9 + Math.floor(endMins/60);
+  const endMin = endMins % 60;
+  const fmt = (h,m) => `${h > 12 ? h-12 : h}:${String(m).padStart(2,'0')} ${h >= 12 ? 'PM' : 'AM'}`;
+  document.getElementById('timeSummary').innerHTML =
+    `🕘 Arrive: <strong style="color:var(--text)">${fmt(arrHour,arrMin)}</strong> &nbsp;|&nbsp; 🌙 Leave: <strong style="color:var(--text)">${fmt(endHour,endMin)}</strong> &nbsp;|&nbsp; ⏱ Total: <strong style="color:var(--gold)">${(dur/60).toFixed(1)} hours</strong>`;
+}
+
+function goToPanel(n) {
+  if (n < 1 || n > 4) return;
+  ['1','2','3','4'].forEach(p => {
+    document.getElementById(`panel-${p}`).classList.toggle('active', p == n);
+  });
+  document.querySelectorAll('.step-btn').forEach(btn => {
+    const pn = parseInt(btn.dataset.panel);
+    btn.classList.toggle('active', pn === n);
+    btn.classList.toggle('done', pn < n);
+  });
+  state.currentPanel = n;
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+// ============================================================
+// WALK TIME
+// ============================================================
+function walkTime(id1, id2) {
+  const a1 = ATTR_BY_ID[id1], a2 = ATTR_BY_ID[id2];
+  const dx = a1.x - a2.x, dy = a1.y - a2.y;
+  return Math.sqrt(dx*dx + dy*dy) * WALK_SCALE;
+}
+
+// ============================================================
+// WAIT TIME
+// ============================================================
+function makeWaitProfile(peakMean, shape) {
+  let profile;
+  if (shape === 'flat') {
+    profile = [0.7,0.9,1.0,1.0,0.9,0.8,0.8,1.0,1.0,1.0,0.8,0.8,0.9,0.7];
+  } else {
+    profile = [0.5,0.8,0.9,1.0,0.9,0.8,0.8,0.9,1.0,1.0,0.8,0.7,0.7,0.4];
+  }
+  return profile.map(p => Math.round(p * peakMean * 10)/10);
+}
+
+function expectedWait(aid, t, llSet) {
+  if (llSet.has(aid)) return LL_SKIP_WAIT;
+  const [peakMean, shape] = WAIT_CONFIG[aid];
+  const profile = makeWaitProfile(peakMean, shape);
+  const hour = Math.min(Math.floor(t / 60), profile.length - 1);
+  return Math.max(0, profile[hour]);
+}
+
+// ============================================================
+// LL OPTIMIZATION
+// ============================================================
+function estimateTimeSaved(llSet, preferences) {
+  let total = 0;
+  for (const aid of llSet) {
+    const pref = preferences[aid] || 0;
+    const peakMean = WAIT_CONFIG[aid][0];
+    const saved = Math.max(0, peakMean - LL_SKIP_WAIT);
+    total += saved * pref;
+  }
+  return total;
+}
+
+function optimizeLLForTime(preferences, budget) {
+  if (budget <= 0) return {llSet: new Set(), cost: 0, saved: 0, label: "No LL"};
+
+  let bestSaved = -1, bestCost = 0, bestSet = new Set(), bestLabel = "No LL";
+
+  function tryConfig(sd, tr, mpPicks) {
+    let cost = 0, set = new Set();
+    if (sd) { set.add(48); cost += 13; }
+    if (tr) { set.add(68); cost += 20; }
+    if (mpPicks && mpPicks.length > 0) { mpPicks.forEach(p => set.add(p)); cost += LL_MULTIPASS_COST; }
+    if (cost > budget) return;
+    const saved = estimateTimeSaved(set, preferences);
+    if (saved > bestSaved || (saved === bestSaved && cost < bestCost)) {
+      bestSaved = saved; bestCost = cost; bestSet = new Set(set);
+      const parts = [];
+      if (sd) parts.push("Seven Dwarfs LL");
+      if (tr) parts.push("TRON LL");
+      if (mpPicks && mpPicks.length) parts.push(`Multi-Pass`);
+      bestLabel = parts.join(' + ') || "No LL";
+    }
+  }
+
+  tryConfig(false, false, null);
+  for (const sd of [false, true]) {
+    for (const tr of [false, true]) {
+      if (!sd && !tr) continue;
+      tryConfig(sd, tr, null);
+    }
+  }
+
+  // Sample combinations for Multi-Pass (all C(18,3)=816 combos)
+  const eligible = LL_MULTIPASS_ELIGIBLE;
+  for (let i = 0; i < eligible.length; i++) {
+    for (let j = i+1; j < eligible.length; j++) {
+      for (let k = j+1; k < eligible.length; k++) {
+        const picks = [eligible[i], eligible[j], eligible[k]];
+        for (const sd of [false, true]) {
+          for (const tr of [false, true]) {
+            tryConfig(sd, tr, picks);
+          }
+        }
+        tryConfig(false, false, picks);
+      }
+    }
+  }
+
+  return {llSet: bestSet, cost: bestCost, saved: bestSaved, label: bestLabel};
+}
+
+// ============================================================
+// ROUTE OPTIMIZATION (Greedy)
+// ============================================================
+function greedyRoute(preferences, tStart, tEnd, llSet, alpha=0.5, maxRevisits=3, topN=5) {
+  const sortedIds = Object.entries(preferences)
+    .sort((a,b) => b[1]-a[1])
+    .map(e => parseInt(e[0]));
+  const topIds = new Set(sortedIds.slice(0, topN));
+
+  function maxVisits(id) { return topIds.has(id) ? maxRevisits : 1; }
+  function score(id, count) { return (preferences[id] || 0) * Math.pow(alpha, count); }
+
+  const state = {currentId: 2, currentTime: tStart, visitCounts: {}, route: []};
+
+  while (true) {
+    let bestId = null, bestRatio = -1, bestFinish = null, bestWait = 0;
+    for (const a of ATTRACTIONS) {
+      const nid = a.id;
+      if (nid === state.currentId) continue;
+      const prior = state.visitCounts[nid] || 0;
+      if (prior >= maxVisits(nid)) continue;
+
+      const arrival = state.currentTime + walkTime(state.currentId, nid);
+      const wait = expectedWait(nid, arrival, llSet);
+      const finish = arrival + wait + a.ride_duration;
+      if (finish > tEnd) continue;
+
+      const sc = score(nid, prior);
+      const cost = finish - state.currentTime;
+      const ratio = cost > 0 ? sc / cost : sc;
+      if (ratio > bestRatio) {
+        bestRatio = ratio; bestId = nid; bestFinish = finish; bestWait = wait;
+      }
+    }
+    if (!bestId) break;
+    const prior = state.visitCounts[bestId] || 0;
+    state.visitCounts[bestId] = prior + 1;
+    state.currentId = bestId;
+    state.currentTime = bestFinish;
+    state.route.push(bestId);
+  }
+  return state.route;
+}
+
+// ============================================================
+// RUN OPTIMIZER
+// ============================================================
+function runOptimizer() {
+  const errorEl = document.getElementById('errorMsg');
+  errorEl.classList.remove('show');
+
+  const tStart = parseInt(document.getElementById('startTime').value);
+  const tDur = parseInt(document.getElementById('endTime').value);
+  const tEnd = tStart + tDur;
+  const llBudget = parseInt(document.getElementById('llBudget').value);
+
+  document.getElementById('loading').classList.add('show');
+
+  setTimeout(() => {
+    try {
+      let llSet, llCost, llLabel;
+
+      if (state.llMode === 'none' || llBudget === 0) {
+        llSet = new Set(); llCost = 0; llLabel = "No Lightning Lane";
+      } else if (state.llMode === 'auto') {
+        const res = optimizeLLForTime(state.prefs, llBudget);
+        llSet = res.llSet; llCost = res.cost; llLabel = res.label;
+      } else {
+        // manual
+        llSet = new Set();
+        llCost = 0;
+        if (state.llBuyTron) { llSet.add(68); llCost += 20; }
+        if (state.llBuyDwarfs) { llSet.add(48); llCost += 13; }
+        if (state.mpPicks.size > 0) {
+          state.mpPicks.forEach(p => llSet.add(p));
+          llCost += LL_MULTIPASS_COST;
+        }
+        if (llCost > llBudget) {
+          throw new Error(`Your manual LL selection costs $${llCost}, which exceeds your budget of $${llBudget}.`);
+        }
+        llLabel = "Custom picks";
+      }
+
+      const route = greedyRoute(state.prefs, tStart, tEnd, llSet);
+
+      if (route.length === 0) {
+        throw new Error("No attractions fit in your time window. Try extending your visit hours.");
+      }
+
+      document.getElementById('loading').classList.remove('show');
+      renderResults(route, state.prefs, tStart, tEnd, llSet, llCost, llLabel);
+      goToPanel(4);
+    } catch(e) {
+      document.getElementById('loading').classList.remove('show');
+      errorEl.textContent = '⚠️ ' + e.message;
+      errorEl.classList.add('show');
+    }
+  }, 600);
+}
+
+// ============================================================
+// RENDER RESULTS
+// ============================================================
+function renderResults(route, prefs, tStart, tEnd, llSet, llCost, llLabel) {
+  const alpha = 0.5, topN = 5, maxRevisits = 3;
+  const sortedIds = Object.entries(prefs).sort((a,b)=>b[1]-a[1]).map(e=>parseInt(e[0]));
+  const topIds = new Set(sortedIds.slice(0,topN));
+  function score(id,cnt) { return (prefs[id]||0)*Math.pow(alpha,cnt); }
+
+  let t = tStart, current = 2, counts = {}, totalScore = 0;
+  const steps = [];
+
+  for (const nid of route) {
+    const walkMin = walkTime(current, nid);
+    t += walkMin;
+    const wait = expectedWait(nid, t, llSet);
+    const ride = ATTR_BY_ID[nid].ride_duration;
+    const finish = t + wait + ride;
+    const prior = counts[nid] || 0;
+    const sc = score(nid, prior);
+    totalScore += sc;
+    counts[nid] = prior + 1;
+    steps.push({
+      id: nid, arriveTime: t, wait, ride, finishTime: finish, score: sc,
+      walkMin, isLL: llSet.has(nid), land: ATTR_BY_ID[nid].land
+    });
+    t = finish;
+    current = nid;
+  }
+
+  // Stats
+  const statsEl = document.getElementById('resultStats');
+  const arrHour = 9 + Math.floor(tStart/60), arrMin = tStart%60;
+  const depHour = 9 + Math.floor(tEnd/60), depMin = tEnd%60;
+  const fmt = (h,m) => `${h>12?h-12:h}:${String(m).padStart(2,'0')} ${h>=12?'PM':'AM'}`;
+  statsEl.innerHTML = `
+    <div class="stat-card"><div class="stat-num">${route.length}</div><div class="stat-label">Attractions</div></div>
+    <div class="stat-card"><div class="stat-num">${totalScore.toFixed(1)}</div><div class="stat-label">Preference Score</div></div>
+    <div class="stat-card"><div class="stat-num">$${llCost}</div><div class="stat-label">LL Spent</div></div>
+  `;
+
+  document.getElementById('resultTitle').textContent = '✨ Your Magical Route';
+  document.getElementById('resultSubtitle').textContent = `${fmt(arrHour,arrMin)} → ${fmt(depHour,depMin)} · ${route.length} attractions · Score ${totalScore.toFixed(2)}`;
+
+  // LL Summary
+  const llEl = document.getElementById('llSummarySection');
+  if (llSet.size > 0) {
+    const tags = [...llSet].map(id => `<span class="ll-tag">⚡ ${ATTR_BY_ID[id].name}</span>`).join('');
+    llEl.innerHTML = `<div class="ll-summary"><div class="ll-summary-title">⚡ Lightning Lane ($${llCost} · ${llLabel})</div><div class="ll-summary-items">${tags}</div></div>`;
+  } else {
+    llEl.innerHTML = '';
+  }
+
+  // Route list
+  const listEl = document.getElementById('routeList');
+  const totalSteps = steps.length;
+  listEl.innerHTML = steps.map((s, i) => {
+    const a = ATTR_BY_ID[s.id];
+    const lc = LAND_COLORS[s.land];
+    const frac = i / Math.max(totalSteps - 1, 1);
+    const h1 = Math.round(280 - frac * 200);
+    const arrH = 9 + Math.floor(s.arriveTime/60), arrM = s.arriveTime%60;
+    const finH = 9 + Math.floor(s.finishTime/60), finM = s.finishTime%60;
+    const fmtT = (h,m) => `${h>12?h-12:h}:${String(Math.round(m)).padStart(2,'0')} ${h>=12?'PM':'AM'}`;
+
+    return `
+    <div class="route-item">
+      <div class="step-circle" style="background:rgba(${hexToRgb(lc.hex)},0.25);border-color:${lc.hex};color:${lc.hex};">
+        ${i+1}
+      </div>
+      <div class="route-info">
+        <div class="route-name">${LAND_EMOJIS[s.land]} ${a.name}</div>
+        <div class="route-details">
+          <span class="detail-tag tag-walk">🚶 ${s.walkMin.toFixed(1)}min walk</span>
+          <span class="detail-tag ${s.isLL ? 'tag-ll' : 'tag-wait'}">${s.isLL ? '⚡ LL' : '⏳'} ${Math.round(s.wait)}min wait</span>
+          <span class="detail-tag tag-ride">🎢 ${s.ride}min ride</span>
+        </div>
+      </div>
+      <div class="route-time">
+        <div class="arrive-time">${fmtT(arrH, arrM % 60)}</div>
+        <div style="font-size:0.75rem;color:var(--muted);">done ${fmtT(finH, finM % 60)}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function hexToRgb(hex) {
+  const r = parseInt(hex.slice(1,3),16);
+  const g = parseInt(hex.slice(3,5),16);
+  const b = parseInt(hex.slice(5,7),16);
+  return `${r},${g},${b}`;
+}
+
+init();
+</script>
+</body>
+</html>
