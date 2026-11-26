@@ -2,6 +2,7 @@
 
 Plan a day at Magic Kingdom that collects as much *personal enjoyment* as possible within a time window, given time-varying queues, Lightning Lane passes, and a visitor's own preferences.
 
+- [`report/Magic_Kingdom_Route_Optimization_Report.pdf`](report/Magic_Kingdom_Route_Optimization_Report.pdf) — the final report (AM 115 individual project)
 - `DisneyRouteOptimization.ipynb` — the full model, the optimizer, and the sensitivity analyses
 - `index.html` — an interactive web version of the route optimizer
 
@@ -67,9 +68,11 @@ The notebook also tests how robust the solution is:
 
 - **Beam width B and decay α**: effect on solution quality
 - **Preference structure**: all-zero, uniform, sparse, and winner-take-all preferences. With uniform preferences the model reduces to a "maximize ride count" heuristic.
-- **Wait-time noise**: each route is replayed 300 times (Monte Carlo) with fresh wait-time draws, and σ/μ is swept from 0 to 1.2
+- **Wait-time noise**: each route is replayed 300 times (Monte Carlo) with fresh wait-time draws, and σ/μ is swept from 0 to 1.2. Beam search beats greedy in nearly 100% of replays.
 - **Time budget**: `t_end` from 4 h to 12 h, to find where extra time stops helping
 - **Look-ahead weight λ**
+
+The report covers the full formulation, the results, and the model's limitations.
 
 ## Running
 
