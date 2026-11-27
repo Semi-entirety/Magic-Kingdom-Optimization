@@ -1,5 +1,7 @@
 # Magic Kingdom — Personalized Route Optimization
 
+**🏰 Try the planner: [semi-entirety.github.io/Magic-Kingdom-Optimization](https://semi-entirety.github.io/Magic-Kingdom-Optimization/)**
+
 Plan a day at Magic Kingdom that collects as much *personal enjoyment* as possible within a time window, given time-varying queues, Lightning Lane passes, and a visitor's own preferences.
 
 - [`report/Magic_Kingdom_Route_Optimization_Report.pdf`](report/Magic_Kingdom_Route_Optimization_Report.pdf) — the final report (AM 115 individual project)
